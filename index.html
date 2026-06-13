@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calendario de Turnos</title>
+    <style>
+        /* CSS INTEGRADO */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap');
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f4f7f6;
+            padding: 40px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        table {
+            border-collapse: separate;
+            border-spacing: 2px;
+            background: #fff;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            width: 90%;
+            max-width: 1000px;
+        }
+
+        th { background-color: #6c5ce7; color: white; padding: 15px; }
+        td { padding: 18px; border: 1px solid #eee; text-align: center; transition: all 0.2s; height: 20px; }
+
+        .libre { cursor: pointer; }
+        .libre:hover { background-color: #f0f0ff; }
+        .pendiente { background-color: #ffeaa7; font-weight: 600; }
+        .reservado { background-color: #55efc4; color: #006266; font-weight: 600; }
+        .no-laboral { background-color: #dfe6e9; cursor: not-allowed; }
+
+        .modal {
+            display: none; position: fixed; top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            background: white; padding: 30px; border-radius: 15px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+            z-index: 100;
+        }
+
+        .modal input { width: 100%; padding: 10px; margin: 15px 0; border: 2px solid #ddd; border-radius: 8px; box-sizing: border-box;}
+        .modal-buttons { display: flex; gap: 5px; }
+        .modal button { padding: 10px; border: none; border-radius: 6px; cursor: pointer; color: white; flex: 1; }
+
+        .btn-confirmar { background-color: #55efc4; }
+        .btn-pendiente { background-color: #ffeaa7; color: #333; }
+        .btn-borrar { background-color: #ff7675; }
+        .btn-cancelar { background-color: #b2bec3; }
+    </style>
+</head>
+<body>
+
+    <h2>Calendario Semanal de Turnos</h2>
+    
+    <table id="calendario">
+        <thead>
+            <tr>
+                <th>Hora</th>
+                <th>Lun</th><th>Mar</th><th>Mié</th><th>Jue</th><th>Vie</th><th>Sáb</th><th>Dom</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+
+    <div id="modal" class="modal">
+        <h3>Gestionar Turno</h3>
+        <input type="text" id="nombrePaciente" placeholder="Nombre del paciente">
+        <div class="modal-buttons">
+            <button class="btn-confirmar" onclick="guardar('reservado')">Confirmar</button>
+            <button class="btn-pendiente" onclick="guardar('pendiente')">Pendiente</button>
+            <button class="btn-borrar" onclick="borrarTurno()">Eliminar</button>
+            <button class="btn-cancelar" onclick="cerrarModal()">Cerrar</button>
+        </div>
+    </div>
+
+    <script>
+        /* JAVASCRIPT INTEGRADO */
+        const tablaBody = document.querySelector("#calendario tbody");
+        let celdaActual = null;
+
+        for (let h = 8; h <= 18; h++) {
+            let row = document.createElement("tr");
+            row.innerHTML = `<td>${h}:00</td>`;
+            for (let d = 0; d < 7; d++) {
+                let td = document.createElement("td");
+                td.id = `h${h}d${d}`;
+                if (d >= 5) {
+                    td.className = "no-laboral";
+                } else {
+                    td.className = "libre";
+                    td.onclick = () => abrirModal(td);
+                }
+                row.appendChild(td);
+            }
+            tablaBody.appendChild(row);
+        }
+
+        document.querySelectorAll("td").forEach(td => {
+            let info = localStorage.getItem(td.id);
+            if (info) {
+                let data = JSON.parse(info);
+                td.className = data.estado;
+                td.innerText = data.nombre;
+            }
+        });
+
+        function abrirModal(td) {
+            celdaActual = td;
+            document.getElementById("modal").style.display = "block";
+        }
+
+        function cerrarModal() { document.getElementById("modal").style.display = "none"; }
+
+        function guardar(estado) {
+            let nombre = document.getElementById("nombrePaciente").value || "Reservado";
+            celdaActual.className = estado;
+            celdaActual.innerText = nombre;
+            localStorage.setItem(celdaActual.id, JSON.stringify({estado, nombre}));
+            document.getElementById("nombrePaciente").value = "";
+            cerrarModal();
+        }
+
+        function borrarTurno() {
+            celdaActual.className = "libre";
+            celdaActual.innerText = "";
+            localStorage.removeItem(celdaActual.id);
+            cerrarModal();
+        }
+    </script>
+</body>
+</html>
